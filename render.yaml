@@ -1,0 +1,37 @@
+# Render blueprint — Ledgerline (Entity Risk API and PI Reports, one
+# combined service over the compressed filings deploy store).
+# Deploy: in the Render dashboard choose "New > Blueprint" and point it
+# at this repo, or create a Web Service manually with the Docker
+# runtime.
+# BEFORE the first deploy: build the compressed deploy store in the
+# lane 31 filings lane (`python3 build_db.py --compress --out
+# data/filings.deploy.db`) and place it at data/filings.deploy.db in
+# the build context. The database is not in this repo. The image is
+# about 7 GB, inside the Render image limit the filings API already
+# uses. The server is disk-backed and holds no records in RAM, so it
+# runs in the free tier's 512 MB.
+# Coverage note: the product READMEs describe the November 26, 2026
+# local store build (5,724,302 records, eight states). The deployed
+# service reports its own live totals at /health. Update the README
+# coverage lines to the deploy store's own metadata before selling
+# subscriptions against the deployed service.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: ledgerline
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free # NOTE: free web services spin down after about 15 min
+               # idle and cold-start on the next request. Fine for
+               # launch validation; upgrade to a paid plan (about
+               # $7/mo) before selling subscriptions.
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      # PORT is assigned by Render automatically — do not set it here.
+      - key: LEDGERLINE_KEYS_JSON
+        sync: false # set the real key-store JSON in the dashboard
+                    # (Environment tab). The key store lives in the
+                    # private vault repo, release ledgerline-keys-v1.
+                    # Never commit real keys to this repo.
